@@ -6,8 +6,7 @@ use std::collections::HashSet;
 use super::actions::ops;
 use super::state::{
     Entry, Row, RowKind, ValidPreset, by_provider, catalog_offers_speeds, catalog_row_with_prefix,
-    group_rows, integration_of, listed_models, model_account_name, model_account_str, model_row,
-    number_rows,
+    group_rows, integration_of, listed_models, model_row, number_rows,
 };
 use super::{Preset, provider_display_name, same_preset};
 use crate::{PickerHost, Pickers};
@@ -88,19 +87,14 @@ pub(super) fn entries<'a>(
         recent.push(row);
     }
 
-    // Favorites and Recent carry no account headings, so two rows there that share a model's name
-    // say what tells them apart: who is paid, or who serves it when that is the same.
-    let top: Vec<&Row<'a>> = favorites.iter().chain(&recent).collect();
-    let apart = |row: &Row<'a>| -> Option<String> {
-        let twin = top.iter().find(|other| other.id != row.id && other.model.name == row.model.name)?;
-        Some(if model_account_str(pk, twin.model) != model_account_str(pk, row.model) {
-            model_account_name(pk, row.model)
-        } else {
-            provider_display_name(&row.model.group, integration_of(pk, row.model))
-        })
-    };
-    let hosts: Vec<Option<String>> = top.iter().map(|row| apart(row)).collect();
-    let (favorite_hosts, recent_hosts) = hosts.split_at(favorites.len());
+    // Favorites and Recent carry no account headings, so every row there names the provider
+    // serving its model, not only a row whose name another row shares: two models with different
+    // names can still come from providers a user is trying to tell apart. The payer ("OpenCode
+    // Free", "OpenCode Console") names an account rather than a maker, so the provider's display
+    // name is shown instead of the account name.
+    let host = |row: &Row<'a>| provider_display_name(&row.model.group, integration_of(pk, row.model));
+    let favorite_hosts: Vec<Option<String>> = favorites.iter().map(|row| Some(host(row))).collect();
+    let recent_hosts: Vec<Option<String>> = recent.iter().map(|row| Some(host(row))).collect();
 
     let mut out: Vec<Entry<'a>> = Vec::new();
     let mut section = |label: &str, rows: Vec<Row<'a>>, hosts: &[Option<String>]| {

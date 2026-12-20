@@ -723,9 +723,11 @@ impl Pickers {
     }
 
     /// The provider before the model's name in the composer (`composerProviderName`): its
-    /// name, or its id when the server doesn't name it; none for OpenCode's own models.
+    /// name, or its id when the server doesn't name it; none when the selection names no
+    /// provider. OpenCode 自家模型（`opencode`）也显示厂商名，不像 `composerProviderName`
+    /// 那样隐藏，否则同名的模型就分不出来源。
     pub fn provider_label(&self, m: &ModelRef) -> Option<String> {
-        if m.provider.is_empty() || m.provider == "opencode" {
+        if m.provider.is_empty() {
             return None;
         }
         Some(self.catalog.providers.get(&m.provider).cloned().unwrap_or_else(|| m.provider.clone()))
